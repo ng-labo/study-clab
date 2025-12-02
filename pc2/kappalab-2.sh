@@ -1,4 +1,5 @@
 #!/bin/bash
+
 # ip link add br-phy type bridge
 # ip link set enp5s0 master br-phy
 # ip link set br-phy up
@@ -14,7 +15,9 @@ if [ "$1" == "start" ]; then
   sudo ip6tables -t nat -I POSTROUTING 1 -s 2001:172:20:22::2 -d 2001:172:20:21::2 -j RETURN
   sudo ip6tables -I FORWARD 1 -s 2001:172:20:21::/64 -d 2001:172:20:22::/64 -j ACCEPT
   sudo ip route add 172.20.21.0/24 via 192.168.1.203
-  sudo ip -6 route add 2001:172:20:21::/64 via 2400:4051:502:1800:2e0:4cff:fe88:8d88
+  if [ -n $PC2IP6ADDR ]; then
+  sudo ip -6 route add 2001:172:20:21::/64 via $PC2IP6ADDR
+  fi
 
   while true; do
     sleep 2
