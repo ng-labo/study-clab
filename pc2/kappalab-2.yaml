@@ -1,0 +1,59 @@
+name: kappa-lab
+
+mgmt:
+  network: kappalab-2
+  ipv4-subnet: 172.20.22.0/24
+  ipv6-subnet: 2001:172:20:22::/64
+
+topology:
+  nodes:
+    r2:
+      kind: linux
+      image: kappafrr
+      mgmt-ipv4: 172.20.22.2
+      mgmt-ipv6: 2001:172:20:22::2
+      binds:
+        - ./frr-daemons:/etc/frr/daemons
+        - ./frr-vtysh.conf:/etc/frr/vtysh.conf
+        - ./frr-r2.conf:/etc/frr/frr.conf
+        - ./startup-r2.sh:/home/admin/startup-script.sh
+        - ./kappalab-2.yaml:/home/admin/kappalab-2.yaml
+      exec:
+        - /bin/bash -c "sleep 1; sh /home/admin/startup-script.sh"
+
+    u2a:
+      kind: linux
+      image: kappalinux
+      mgmt-ipv4: 172.20.22.101
+      mgmt-ipv6: 2001:172:20:22::101
+      binds:
+        - ./kappalab-2.yaml:/home/admin/kappalab-2.yaml
+      exec:
+        - sysctl -w net.ipv6.conf.eth1.accept_ra=0
+        - ip addr add 10.2.1.2/24 dev eth1
+        - ip route delete default
+        - ip route add default via 10.2.1.1
+        - ip route add 192.168.1.128/25 via 172.20.22.1
+        - ip -6 addr add 2001:db8:2:1::2/64 dev eth1
+        - ip -6 route delete default
+        - ip -6 route add default via 2001:db8:2:1::1
+
+    u2b:
+      kind: linux
+      image: kappalinux
+      mgmt-ipv4: 172.20.22.102
+      mgmt-ipv6: 2001:172:20:22::102
+      binds:
+        - ./kappalab-2.yaml:/home/admin/kappalab-2.yaml
+      exec:
+        - sysctl -w net.ipv6.conf.eth1.accept_ra=0
+        - ip addr add 10.2.2.2/24 dev eth1
+        - ip route delete default
+        - ip route add default via 10.2.2.1
+        - ip -6 addr add 2001:db8:2:2::2/64 dev eth1
+        - ip -6 route delete default
+        - ip -6 route add default via 2001:db8:2:2::1
+
+  links:
+    - endpoints: ["u2a:eth1", "r2:eth1"]
+    - endpoints: ["u2b:eth1", "r2:eth2"]
